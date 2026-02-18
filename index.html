@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laskesuusatamise Mäng</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+        
+        .game-screen {
+            background: linear-gradient(to bottom, #87ceeb 0%, #e0f6ff 50%, #ffffff 100%);
+            border: 3px solid #333;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            width: 100%;
+            height: 400px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #87ceeb 0%, #e0f6ff 50%, #ffffff 100%);
+            cursor: crosshair;
+        }
+        
+        .text-screen {
+            background: #f5f5f5;
+            border: 2px solid #333;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            min-height: 200px;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-y: auto;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat {
+            background: #e8f4f8;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px 20px;
+            font-size: 14px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+            grid-column: span 2;
+        }
+        
+        .btn-action {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .btn-reset {
+            background: #f56565;
+            color: white;
+        }
+        
+        .instructions {
+            background: #fffacd;
+            border-left: 4px solid #ffa500;
+            padding: 15px;
+            border-radius: 5px;
+            font-size: 13px;
+            color: #333;
+            margin-top: 20px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .phase-label {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⛷️ Laskesuusatamise Mäng</h1>
+        
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-label">Faas</div>
+                <div class="stat-value" id="phase">Suusamine</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Skoor</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Aeg</div>
+                <div class="stat-value" id="time">0s</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Lasud</div>
+                <div class="stat-value" id="shots">0</div>
+            </div>
+        </div>
+        
+        <canvas id="gameCanvas" width="600" height="400"></canvas>
+        
+        <div class="text-screen" id="gameScreen">Mängu alustamiseks kliki "Alusta mängu"</div>
+        
+        <div class="controls">
+            <button class="btn-primary" id="startBtn">Alusta mängu</button>
+            <button class="btn-action" id="actionBtn" style="display: none;">Käivita tegevus (Space)</button>
+            <button class="btn-reset" id="resetBtn">Alusta uuesti</button>
+        </div>
+        
+        <div class="instructions">
+            <strong>Juhised:</strong><br>
+            <strong>Suusamine:</strong> Vajuta "Space" või kliki nupul, et kiirendada suusasid. Jõua 100m lõpuni!<br>
+            <strong>Laskemine:</strong> Vajuta "Space" või kliki nupul, et lasutada. Tabista kõik 5 märki!
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameScreen = document.getElementById('gameScreen');
+        const scoreDisplay = document.getElementById('score');
+        const timeDisplay = document.getElementById('time');
+        const shotsDisplay = document.getElementById('shots');
+        const phaseDisplay = document.getElementById('phase');
+        const startBtn = document.getElementById('startBtn');
+        const actionBtn = document.getElementById('actionBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        let gameState = {
+            phase: 'idle',
+            round: 0,
+            totalScore: 0,
+            time: 0,
+            distance: 0,
+            roundDistance: 0,
+            targetShots: 5,
+            targetHits: 0,
+            shotsTaken: 0,
+            skierX: 50,
+            skierY: 300,
+            skierVelocity: 0,
+            gameActive: false,
+            totalTime: 0,
+            wind: 0,
+            accuracy: 100,
+            targets: [
+                { x: 150, y: 100, hit: false },
+                { x: 300, y: 80, hit: false },
+                { x: 450, y: 120, hit: false },
+                { x: 150, y: 200, hit: false },
+                { x: 400, y: 150, hit: false }
+            ],
+            mouseX: canvas.width / 2,
+            mouseY: canvas.height / 2,
+            skiingScores: [0, 0, 0],
+            shootingScores: [0, 0],
+            missMarks: [], // Array of missed shots to display
+            players: [
+                { name: 'Sina', color: '#ff0000', skierX: 50, skierY: 300, distance: 0, velocity: 0, hits: 0, time: 0, isPlayer: true },
+                { name: 'Karl', color: '#0000ff', skierX: 50, skierY: 250, distance: 0, velocity: 0, hits: 0, time: 0, isPlayer: false },
+                { name: 'Maria', color: '#00aa00', skierX: 50, skierY: 350, distance: 0, velocity: 0, hits: 0, time: 0, isPlayer: false },
+                { name: 'Jaan', color: '#ffaa00', skierX: 50, skierY: 320, distance: 0, velocity: 0, hits: 0, time: 0, isPlayer: false }
+            ]
+        };
+
+        let gameTimer;
+        let animationId;
+
+        // Track mouse position
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            gameState.mouseX = e.clientX - rect.left;
+            gameState.mouseY = e.clientY - rect.top;
+        });
+
+        function updateDisplay() {
+            scoreDisplay.textContent = gameState.totalScore;
+            timeDisplay.textContent = gameState.time + 's';
+            shotsDisplay.textContent = gameState.targetHits + '/' + gameState.targetShots;
+        }
+
+        function drawSkier(x, y, color = '#ff0000', skiing = false) {
+            ctx.save();
+            
+            // Helmet
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(x, y - 22, 10, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Visor
+            ctx.fillStyle = '#333';
+            ctx.fillRect(x - 8, y - 25, 16, 4);
+            
+            // Body/torso
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(x - 6, y - 12, 12, 18);
+            
+            // Arms
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            if (skiing) {
+                // Arms bent when skiing
+                ctx.beginPath();
+                ctx.moveTo(x - 6, y - 5);
+                ctx.lineTo(x - 14, y + 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(x + 6, y - 5);
+                ctx.lineTo(x + 14, y + 2);
+                ctx.stroke();
+            } else {
+                // Arms raised
+                ctx.beginPath();
+                ctx.moveTo(x - 6, y - 8);
+                ctx.lineTo(x - 16, y - 12);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(x + 6, y - 8);
+                ctx.lineTo(x + 16, y - 12);
+                ctx.stroke();
+            }
+            
+            // Legs
+            ctx.fillStyle = '#333';
+            ctx.fillRect(x - 4, y + 6, 8, 10);
+            
+            // Skis - more realistic
+            ctx.fillStyle = '#ff3333';
+            ctx.fillRect(x - 9, y + 15, 18, 3);
+            ctx.fillRect(x - 9, y + 19, 18, 2);
+            
+            // Ski poles
+            ctx.strokeStyle = '#888';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x - 8, y + 5);
+            ctx.lineTo(x - 8, y + 20);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x + 8, y + 5);
+            ctx.lineTo(x + 8, y + 20);
+            ctx.stroke();
+            
+            ctx.restore();
+        }
+
+        function drawTarget(target, size = 15) {
+            if (target.hit) {
+                ctx.fillStyle = '#00aa00';
+                ctx.beginPath();
+                ctx.arc(target.x, target.y, size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Check mark
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(target.x - 5, target.y);
+                ctx.lineTo(target.x - 1, target.y + 4);
+                ctx.lineTo(target.x + 6, target.y - 5);
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#ff0000';
+                ctx.beginPath();
+                ctx.arc(target.x, target.y, size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.strokeStyle = '#aa0000';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(target.x, target.y, size - 5, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        function drawSkiingPhase() {
+            // Sky gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87ceeb');
+            gradient.addColorStop(1, '#e0f6ff');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Mountains in background
+            ctx.fillStyle = '#8b7355';
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height * 0.6);
+            ctx.lineTo(150, canvas.height * 0.2);
+            ctx.lineTo(300, canvas.height * 0.4);
+            ctx.lineTo(canvas.width, canvas.height * 0.3);
+            ctx.lineTo(canvas.width, canvas.height * 0.6);
+            ctx.fill();
+            
+            // Snow on mountains
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(150, canvas.height * 0.2);
+            ctx.lineTo(180, canvas.height * 0.35);
+            ctx.lineTo(120, canvas.height * 0.35);
+            ctx.fill();
+            
+            // Slope
+            ctx.fillStyle = '#f0f8ff';
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height * 0.4);
+            ctx.lineTo(canvas.width, canvas.height * 0.55);
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.lineTo(0, canvas.height);
+            ctx.fill();
+            
+            // Slope contour lines (realistic slopes)
+            ctx.strokeStyle = 'rgba(200, 220, 255, 0.5)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, canvas.height * 0.4 + (i / canvas.width) * (canvas.height * 0.15));
+                ctx.lineTo(i + 20, canvas.height * 0.4 + ((i + 20) / canvas.width) * (canvas.height * 0.15) + 5);
+                ctx.stroke();
+            }
+            
+            // Draw all players
+            gameState.players.forEach(player => {
+                if (player.isPlayer) {
+                    // Draw player with motion effect
+                    if (gameState.skierVelocity > 0) {
+                        ctx.globalAlpha = 0.3;
+                        for (let i = 1; i <= 3; i++) {
+                            drawSkier(gameState.skierX - i * 5, gameState.skierY, player.color, true);
+                        }
+                        ctx.globalAlpha = 1;
+                    }
+                    drawSkier(gameState.skierX, gameState.skierY, player.color, true);
+                } else {
+                    // Draw AI players
+                    drawSkier(player.skierX, player.skierY, player.color, true);
+                }
+            });
+            
+            // Progress bar background
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.fillRect(10, 20, canvas.width - 20, 35);
+            
+            // Progress bar
+            ctx.fillStyle = '#00aa00';
+            ctx.fillRect(12, 22, (gameState.distance / 200) * (canvas.width - 24), 31);
+            
+            // Progress text
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+            ctx.shadowBlur = 4;
+            ctx.fillText(Math.floor(gameState.distance) + 'm / 200m', canvas.width / 2, 42);
+            ctx.shadowBlur = 0;
+            
+            // Leaderboard
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(canvas.width - 200, 80, 190, 130);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 12px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText('Liider', canvas.width - 190, 100);
+            
+            // Sort players by distance
+            const sorted = [...gameState.players].sort((a, b) => b.distance - a.distance);
+            sorted.forEach((p, i) => {
+                ctx.fillStyle = p.isPlayer ? '#ffff00' : '#ffffff';
+                ctx.font = '11px Arial';
+                ctx.fillText((i + 1) + '. ' + p.name + ': ' + Math.floor(p.distance) + 'm', canvas.width - 190, 120 + i * 18);
+            });
+            
+            // Speed indicator with gauge
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+            ctx.fillRect(20, canvas.height - 70, 150, 50);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText('Kiirus:', 30, canvas.height - 55);
+            ctx.fillText(gameState.skierVelocity + ' km/h', 30, canvas.height - 38);
+            
+            // Speed gauge
+            ctx.fillStyle = '#ff0000';
+            ctx.fillRect(30, canvas.height - 30, (gameState.skierVelocity / 2), 8);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(30, canvas.height - 30, 100, 8);
+            
+            // Instructions
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            ctx.fillRect(0, canvas.height - 25, canvas.width, 25);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '13px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Automaatne! Vajuta SPACE boostriks! Distants: 200m', canvas.width / 2, canvas.height - 8);
+        }
+
+        function drawShootingPhase() {
+            // Sky gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87ceeb');
+            gradient.addColorStop(1, '#e0f6ff');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Mountains
+            ctx.fillStyle = '#8b7355';
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height * 0.5);
+            ctx.lineTo(200, canvas.height * 0.15);
+            ctx.lineTo(400, canvas.height * 0.35);
+            ctx.lineTo(canvas.width, canvas.height * 0.25);
+            ctx.lineTo(canvas.width, canvas.height * 0.5);
+            ctx.fill();
+            
+            // Snow on mountains
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(200, canvas.height * 0.15);
+            ctx.lineTo(230, canvas.height * 0.3);
+            ctx.lineTo(170, canvas.height * 0.3);
+            ctx.fill();
+            
+            // Shooting range
+            ctx.fillStyle = '#f0f8ff';
+            ctx.fillRect(0, canvas.height * 0.5, canvas.width, canvas.height * 0.5);
+            
+            // Draw target stands
+            ctx.fillStyle = '#8b4513';
+            gameState.targets.forEach(target => {
+                // Move target towards mouse
+                if (!target.hit) {
+                    const dx = gameState.mouseX - target.x;
+                    const dy = gameState.mouseY - target.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance > 1) {
+                        // Smooth movement towards mouse
+                        const speed = 4;
+                        target.x += (dx / distance) * speed;
+                        target.y += (dy / distance) * speed;
+                        
+                        // Keep targets in bounds
+                        target.x = Math.max(50, Math.min(canvas.width - 50, target.x));
+                        target.y = Math.max(100, Math.min(canvas.height - 100, target.y));
+                    }
+                }
+                
+                ctx.fillRect(target.x - 8, target.y + 25, 16, 30);
+            });
+            
+            // Wind indicator
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(canvas.width - 180, 20, 170, 50);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '11px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText('Tuul: ' + gameState.wind + ' m/s →', canvas.width - 170, 40);
+            
+            // Wind visualization
+            ctx.strokeStyle = 'rgba(100, 150, 255, 0.6)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 3; i++) {
+                ctx.beginPath();
+                ctx.moveTo(canvas.width - 170 + gameState.wind * 3, 50 + i * 8);
+                ctx.lineTo(canvas.width - 170 + gameState.wind * 3 + 20, 50 + i * 8);
+                ctx.stroke();
+            }
+            
+            // Draw crosshair with wind effect
+            const adjustedX = gameState.mouseX + gameState.wind * 2;
+            ctx.strokeStyle = 'rgba(255, 255, 0, 0.8)';
+            ctx.lineWidth = 2;
+            
+            // Crosshair circle
+            ctx.beginPath();
+            ctx.arc(adjustedX, gameState.mouseY, 20, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Crosshair lines
+            ctx.beginPath();
+            ctx.moveTo(adjustedX - 30, gameState.mouseY);
+            ctx.lineTo(adjustedX - 25, gameState.mouseY);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(adjustedX + 25, gameState.mouseY);
+            ctx.lineTo(adjustedX + 30, gameState.mouseY);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(adjustedX, gameState.mouseY - 30);
+            ctx.lineTo(adjustedX, gameState.mouseY - 25);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(adjustedX, gameState.mouseY + 25);
+            ctx.lineTo(adjustedX, gameState.mouseY + 30);
+            ctx.stroke();
+            
+            // Center dot
+            ctx.fillStyle = '#ffff00';
+            ctx.beginPath();
+            ctx.arc(adjustedX, gameState.mouseY, 4, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw targets (red circles)
+            gameState.targets.forEach((target, index) => {
+                if (target.hit) {
+                    // Hit - red circle with check mark
+                    ctx.fillStyle = '#ff0000';
+                    ctx.beginPath();
+                    ctx.arc(target.x, target.y, 18, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(target.x - 5, target.y);
+                    ctx.lineTo(target.x - 1, target.y + 4);
+                    ctx.lineTo(target.x + 6, target.y - 5);
+                    ctx.stroke();
+                } else {
+                    // Normal target
+                    ctx.fillStyle = '#ff0000';
+                    ctx.beginPath();
+                    ctx.arc(target.x, target.y, 18, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.strokeStyle = '#aa0000';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(target.x, target.y, 13, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            });
+            
+            // Draw miss marks (red X)
+            gameState.missMarks.forEach(mark => {
+                ctx.strokeStyle = '#ff0000';
+                ctx.lineWidth = 4;
+                const size = 15;
+                
+                ctx.beginPath();
+                ctx.moveTo(mark.x - size, mark.y - size);
+                ctx.lineTo(mark.x + size, mark.y + size);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(mark.x + size, mark.y - size);
+                ctx.lineTo(mark.x - size, mark.y + size);
+                ctx.stroke();
+            });
+            
+            // Draw skier in prone position
+            ctx.save();
+            ctx.translate(gameState.skierX, gameState.skierY);
+            ctx.rotate(0.2); // Slight tilt
+            
+            // Skier lying down
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(-8, -8, 16, 25);
+            ctx.fillStyle = '#ff0000';
+            ctx.beginPath();
+            ctx.arc(-8, -15, 8, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Rifle
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(8, -10);
+            ctx.lineTo(35, -12);
+            ctx.stroke();
+            
+            ctx.restore();
+            
+            // Stats panel
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(20, 20, 160, 60);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText('Tabamused: ' + gameState.targetHits + '/' + gameState.targetShots, 30, 40);
+            ctx.font = '12px Arial';
+            ctx.fillText('Lasud: ' + gameState.shotsTaken + '/5', 30, 60);
+            
+            // Competitors scoreboard
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(canvas.width - 210, 20, 200, 110);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText('Konkurendid:', canvas.width - 200, 35);
+            
+            gameState.players.forEach((p, i) => {
+                if (!p.isPlayer) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '10px Arial';
+                    ctx.fillText(p.name + ': ' + p.hits + '/5', canvas.width - 200, 50 + i * 15);
+                }
+            });
+            
+            // Instructions
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            ctx.fillRect(0, canvas.height - 25, canvas.width, 25);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '13px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('Kliki või vajuta SPACE, et lasuda! Tuul ja vahemaa mõjutavad täpsust', canvas.width / 2, canvas.height - 8);
+        }
+
+        function animate() {
+            // Update AI players - they accelerate automatically at similar pace
+            gameState.players.forEach(player => {
+                if (!player.isPlayer) {
+                    // AI gets consistent small boosts to match player pace
+                    // Slight random variation to keep it realistic
+                    const variance = (Math.random() - 0.5) * 1;
+                    player.velocity += (2.5 + variance);
+                    player.distance += player.velocity / 35;
+                    player.distance = Math.min(200, player.distance);
+                    
+                    // Update position
+                    player.skierX = 50 + player.distance * 2.25;
+                    
+                    // Stop if finished
+                    if (player.distance >= 200) {
+                        player.velocity = 0;
+                    }
+                } else {
+                    // Player also accelerates automatically (same as AI)
+                    const variance = (Math.random() - 0.5) * 1;
+                    player.velocity += (2.5 + variance);
+                    player.distance += player.velocity / 35;
+                    player.distance = Math.min(200, player.distance);
+                }
+            });
+            
+            // Update game player stats for display
+            const playerData = gameState.players.find(p => p.isPlayer);
+            if (playerData) {
+                gameState.distance = playerData.distance;
+                gameState.skierVelocity = playerData.velocity;
+                gameState.skierX = 50 + gameState.distance * 2.25;
+            }
+            
+            if (gameState.phase === 'skiing') {
+                drawSkiingPhase();
+            } else if (gameState.phase === 'shooting') {
+                drawShootingPhase();
+            }
+            
+            // Continue animation loop
+            if (gameState.gameActive) {
+                animationId = requestAnimationFrame(animate);
+            }
+        }
+
+        function startGame() {
+            gameState.phase = 'skiing';
+            gameState.round = 0;
+            gameState.totalScore = 0;
+            gameState.time = 0;
+            gameState.distance = 0;
+            gameState.roundDistance = 0;
+            gameState.targetShots = 5;
+            gameState.targetHits = 0;
+            gameState.shotsTaken = 0;
+            gameState.skierX = 50;
+            gameState.skierY = 300;
+            gameState.skierVelocity = 0;
+            gameState.gameActive = true;
+            gameState.totalTime = 0;
+            gameState.wind = 0;
+            gameState.accuracy = 100;
+            gameState.targets = [
+                { x: 150, y: 100, hit: false },
+                { x: 300, y: 80, hit: false },
+                { x: 450, y: 120, hit: false },
+                { x: 150, y: 200, hit: false },
+                { x: 400, y: 150, hit: false }
+            ];
+            gameState.mouseX = canvas.width / 2;
+            gameState.mouseY = canvas.height / 2;
+            gameState.skiingScores = [0, 0, 0];
+            gameState.shootingScores = [0, 0];
+            gameState.missMarks = [];
+            
+            // Reset players
+            gameState.players = [
+                { name: 'Sina', color: '#ff0000', skierX: 50, skierY: 300, distance: 0, velocity: 0, hits: 0, time: 0, isPlayer: true },
+                { name: 'Karl', color: '#0000ff', skierX: 50, skierY: 250, distance: 0, velocity: 0, hits: 0, time: 0, isPlayer: false },
+                { name: 'Maria', color: '#00aa00', skierX: 50, skierY: 350, distance: 0, velocity: 0, hits: 0, time: 0, isPlayer: false },
+                { name: 'Jaan', color: '#ffaa00', skierX: 50, skierY: 320, distance: 0, velocity: 0, hits: 0, time: 0, isPlayer: false }
+            ];
+
+            startBtn.style.display = 'none';
+            actionBtn.style.display = 'block';
+            phaseDisplay.textContent = 'Suusamine 1/3';
+            gameScreen.textContent = 'Suusamine käib! Vajuta Space või kliki nupul, et kiirendada.';
+            
+            gameTimer = setInterval(() => {
+                gameState.time++;
+                gameState.totalTime++;
+                updateDisplay();
+                
+                // Check if suusamine is done
+                const playerData = gameState.players.find(p => p.isPlayer);
+                if (playerData && gameState.phase === 'skiing' && playerData.distance >= 200) {
+                    playerData.distance = 200;
+                    endSkiingRound();
+                }
+            }, 1000);
+
+            animationId = requestAnimationFrame(animate);
+        }
+
+        function handleSkiAction() {
+            if (gameState.phase !== 'skiing') return;
+
+            // Player gets an extra boost when pressing Space
+            const playerData = gameState.players.find(p => p.isPlayer);
+            if (playerData) {
+                playerData.velocity += 5; // Extra boost
+            }
+
+            animate();
+        }
+
+        function endSkiingRound() {
+            // Record skiing score
+            gameState.skiingScores[gameState.round / 2] = 200;
+            gameState.totalScore += 200;
+            
+            gameState.phase = 'shooting';
+            gameState.time = 0;
+            gameState.skierVelocity = 0;
+            gameState.targetHits = 0;
+            gameState.wind = (Math.random() - 0.5) * 4;
+            gameState.targets.forEach(t => t.hit = false);
+            gameState.shotsTaken = 0;
+            
+            const shootingRound = gameState.round / 2 + 1;
+            const skiingRound = Math.floor(gameState.round / 2) + 1;
+            phaseDisplay.textContent = 'Laskemine ' + shootingRound + '/2';
+            gameScreen.textContent = 'Sihtide jälgimine! Vajuta SPACE lasumiseks!';
+            gameState.missMarks = [];
+            animate();
+        }
+
+        function handleShootAction() {
+            if (gameState.phase !== 'shooting') return;
+
+            // Count this shot
+            gameState.shotsTaken++;
+
+            // Generate random wind (realistic)
+            gameState.wind = (Math.random() - 0.5) * 4;
+            gameState.accuracy = 100 - Math.abs(gameState.wind) * 10;
+            
+            // Check if any target was hit
+            let targetHit = false;
+            gameState.targets.forEach((target, index) => {
+                if (!target.hit) {
+                    const dist = Math.hypot(gameState.mouseX - target.x, gameState.mouseY - target.y);
+                    if (dist < 25) { // Hit radius
+                        target.hit = true;
+                        gameState.targetHits++;
+                        gameState.totalScore += 10;
+                        targetHit = true;
+                    }
+                }
+            });
+            
+            // If miss, add red X mark
+            if (!targetHit) {
+                gameState.missMarks.push({
+                    x: gameState.mouseX,
+                    y: gameState.mouseY
+                });
+            }
+
+            // After 5 shots, proceed to next phase (whether all targets hit or not)
+            if (gameState.shotsTaken >= 5) {
+                nextPhase();
+                return;
+            }
+
+            updateDisplay();
+            animate();
+        }
+
+        function nextPhase() {
+            // Record current shooting score
+            const shootingIndex = gameState.round / 2;
+            gameState.shootingScores[shootingIndex] = gameState.targetHits * 10;
+            
+            gameState.round++;
+            
+            // Check if we have more rounds
+            if (gameState.round < 5) {
+                // Next round is skiing
+                gameState.phase = 'skiing';
+                gameState.time = 0;
+                gameState.distance = 0;
+                gameState.skierVelocity = 0;
+                gameState.targetHits = 0;
+                gameState.targets.forEach(t => t.hit = false);
+                
+                const skiingRound = Math.floor(gameState.round / 2) + 1;
+                phaseDisplay.textContent = 'Suusamine ' + skiingRound + '/3';
+                gameScreen.textContent = 'Suusamine käib! Vajuta Space boostriks.';
+            } else {
+                // Game finished
+                endGame();
+            }
+        }
+        function endGame() {
+            gameState.gameActive = false;
+            gameState.phase = 'finished';
+            clearInterval(gameTimer);
+            actionBtn.style.display = 'none';
+            phaseDisplay.textContent = 'Lõpetatud';
+
+            // Calculate final scores for all players
+            gameState.players.forEach(player => {
+                if (player.isPlayer) {
+                    player.finalScore = gameState.totalScore + (450 - gameState.totalTime);
+                } else {
+                    player.finalScore = player.hits * 10 + (100 - player.time);
+                }
+            });
+
+            // Sort by final score
+            const sorted = [...gameState.players].sort((a, b) => b.finalScore - a.finalScore);
+            
+            let leaderboardText = '╔════════════════════════════════════╗\n';
+            leaderboardText += '║     LASKESUUSATAMISE LÕPPTULEMUS     ║\n';
+            leaderboardText += '╚════════════════════════════════════╝\n\n';
+            leaderboardText += 'FINAAL LIIDER:\n';
+            sorted.forEach((p, i) => {
+                const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '  ';
+                leaderboardText += medal + ' ' + (i + 1) + '. ' + p.name + ': ' + Math.round(p.finalScore) + ' p.\n';
+            });
+            
+            leaderboardText += '\n═════════════════════════════════════\n';
+            leaderboardText += 'Sinu detailid:\n';
+            leaderboardText += '  • 3x Suusamine: 3x 200m ✓\n';
+            leaderboardText += '  • 2x Laskemine tabamused: ' + gameState.shootingScores[0] + '+' + gameState.shootingScores[1] + ' p.\n';
+            leaderboardText += '  • Kokku: ' + gameState.totalScore + ' p.\n';
+            leaderboardText += '  • Aeg: ' + gameState.totalTime + 's\n';
+            leaderboardText += '  • Aja boonus: +' + (450 - gameState.totalTime) + '\n';
+            leaderboardText += '═════════════════════════════════════\n';
+            leaderboardText += 'LÕPPSKOOR: ' + Math.round(sorted[0].finalScore) + ' p.\n';
+            leaderboardText += '═════════════════════════════════════';
+
+            gameScreen.textContent = leaderboardText;
+
+            gameState.totalScore = Math.round(sorted[0].finalScore);
+            updateDisplay();
+            
+            // Draw final scene with leaderboard
+            ctx.fillStyle = '#87ceeb';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, canvas.height * 0.7, canvas.width, canvas.height * 0.3);
+            
+            // Draw top 3 on podium
+            const podium = sorted.slice(0, 3);
+            podium.forEach((player, i) => {
+                const xPositions = [canvas.width / 2, canvas.width / 4, canvas.width * 0.75];
+                const yPositions = [250, 220, 280];
+                const medals = ['🥇', '🥈', '🥉'];
+                
+                drawSkier(xPositions[i], yPositions[i], player.color, false);
+                
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(medals[i], xPositions[i], yPositions[i] - 40);
+                ctx.font = '12px Arial';
+                ctx.fillText(player.name, xPositions[i], canvas.height * 0.65);
+            });
+            
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 20px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('VÕISTLUS LÕPPES!', canvas.width / 2, 50);
+        }
+
+        function resetGame() {
+            clearInterval(gameTimer);
+            cancelAnimationFrame(animationId);
+            gameState.gameActive = false;
+            gameState.phase = 'idle';
+            gameState.score = 0;
+            gameState.time = 0;
+            startBtn.style.display = 'block';
+            actionBtn.style.display = 'none';
+            phaseDisplay.textContent = 'Suusamine';
+            gameScreen.textContent = 'Mängu alustamiseks kliki "Alusta mängu"';
+            updateDisplay();
+            
+            // Clear canvas
+            ctx.fillStyle = '#87ceeb';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, canvas.height * 0.7, canvas.width, canvas.height * 0.3);
+        }
+
+        // Event listeners
+        startBtn.addEventListener('click', startGame);
+        actionBtn.addEventListener('click', () => {
+            if (gameState.phase === 'skiing') {
+                handleSkiAction();
+            } else if (gameState.phase === 'shooting') {
+                handleShootAction();
+            }
+        });
+        resetBtn.addEventListener('click', resetGame);
+
+        canvas.addEventListener('click', () => {
+            if (gameState.phase === 'shooting') {
+                handleShootAction();
+            }
+        });
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (gameState.phase === 'skiing') {
+                    handleSkiAction();
+                } else if (gameState.phase === 'shooting') {
+                    handleShootAction();
+                }
+            }
+        });
+
+        updateDisplay();
+        
+        // Draw initial canvas
+        ctx.fillStyle = '#87ceeb';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, canvas.height * 0.7, canvas.width, canvas.height * 0.3);
+    </script>
+</body>
+</html>
